@@ -1,0 +1,44 @@
+{
+  "name": "sentry-tracing-backend-example",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon --watch src --watch src/ws src/server.js",
+    "dev:post": "nodemon src/workers/post-events.worker.js",
+    "dev:rpcpost": "nodemon src/workers/post-rpc.worker.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/davmik2601/sentry-tracing-backend-example.git"
+  },
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/davmik2601/sentry-tracing-backend-example/issues"
+  },
+  "homepage": "https://github.com/davmik2601/sentry-tracing-backend-example#readme",
+  "dependencies": {
+    "@sentry/node": "^10.32.1",
+    "@sentry/profiling-node": "^10.32.1",
+    "amqplib": "^0.10.9",
+    "dotenv": "^17.2.3",
+    "express": "^5.2.1",
+    "jsonwebtoken": "^9.0.3",
+    "pg": "^8.16.3",
+    "uWebSockets.js": "github:uNetworking/uWebSockets.js#v20.56.0",
+    "zod": "^4.2.1"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^25.0.3",
+    "@types/pg": "^8.16.0",
+    "nodemon": "^3.1.11",
+    "typescript": "^5.9.3"
+  }
+}
