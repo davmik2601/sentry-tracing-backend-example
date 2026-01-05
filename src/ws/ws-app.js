@@ -113,7 +113,6 @@ export class WsApp {
         })
       },
 
-
       close: (ws) => {
         const {userId, requestId} = ws.getUserData() || {}
 

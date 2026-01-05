@@ -2,6 +2,7 @@ import {BadRequestError} from '../utils/error-handling/http-exceptions.js'
 import {userService} from './user.service.js'
 import crypto from 'node:crypto'
 import {jwtService} from './jwt.service.js'
+import {spanClass} from '../utils/sentry/span-class.js'
 
 class AuthService {
   constructor() {
@@ -72,5 +73,8 @@ class AuthService {
     return hash === hashedPassword
   }
 }
+
+// Wrap methods with Sentry spans
+spanClass(AuthService, {op: 'service'})
 
 export const authService = new AuthService()

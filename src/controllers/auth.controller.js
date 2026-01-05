@@ -1,4 +1,5 @@
 import {authService} from '../services/auth.service.js'
+import {spanClass} from '../utils/sentry/span-class.js'
 
 class AuthController {
   /**
@@ -18,5 +19,8 @@ class AuthController {
     return authService.login(req.body)
   }
 }
+
+// Wrap methods with Sentry spans
+spanClass(AuthController, {op: 'controller'})
 
 export const authController = new AuthController()

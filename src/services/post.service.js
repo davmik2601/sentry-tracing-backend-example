@@ -2,6 +2,7 @@ import {BadRequestError, ForbiddenError} from '../utils/error-handling/http-exce
 import {pool} from '../db/pool.js'
 import {postProducer} from '../rabbit/producers/post.producer.js'
 import {postRpcClient} from '../rabbit/clients/post-rpc.client.js'
+import {spanClass} from '../utils/sentry/span-class.js'
 
 class PostService {
   /**
@@ -113,5 +114,8 @@ class PostService {
     return {success: true}
   }
 }
+
+// Wrap methods with Sentry spans
+spanClass(PostService, {op: 'service'})
 
 export const postService = new PostService()

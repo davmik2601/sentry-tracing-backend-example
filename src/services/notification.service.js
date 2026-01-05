@@ -1,4 +1,5 @@
 import {pool} from '../db/pool.js'
+import {spanClass} from '../utils/sentry/span-class.js'
 
 class NotificationService {
   /**
@@ -28,5 +29,8 @@ class NotificationService {
     return note
   }
 }
+
+// Wrap methods with Sentry spans
+spanClass(NotificationService, {op: 'service'})
 
 export const notificationService = new NotificationService()

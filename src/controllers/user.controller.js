@@ -1,3 +1,5 @@
+import {spanClass} from '../utils/sentry/span-class.js'
+
 class UserController {
   /**
    * Get me
@@ -11,5 +13,8 @@ class UserController {
     }
   }
 }
+
+// Wrap methods with Sentry spans
+spanClass(UserController, {op: 'controller'})
 
 export const userController = new UserController()

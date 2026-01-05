@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken'
 import {UnauthorizedError} from '../utils/error-handling/http-exceptions.js'
+import {spanClass} from '../utils/sentry/span-class.js'
 
 class JwtService {
   constructor() {
@@ -39,5 +40,8 @@ class JwtService {
     return decoded
   }
 }
+
+// Wrap methods with Sentry spans
+spanClass(JwtService, {op: 'service'})
 
 export const jwtService = new JwtService()

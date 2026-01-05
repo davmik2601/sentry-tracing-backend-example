@@ -1,4 +1,5 @@
 import {postService} from '../services/post.service.js'
+import {spanClass} from '../utils/sentry/span-class.js'
 
 class PostController {
   /**
@@ -25,5 +26,8 @@ class PostController {
     return postService.deletePost(req.user.id, req.body.id)
   }
 }
+
+// Wrap methods with Sentry spans
+spanClass(PostController, {op: 'controller'})
 
 export const postController = new PostController()
