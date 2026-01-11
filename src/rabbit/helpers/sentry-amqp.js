@@ -5,7 +5,7 @@
  *   kind: 'rpc'|'event'|'rpc-client'|'producer',
  *   queue?: string,
  *   payload?: any,
- *   msg?: import('amqplib').Message,
+ *   msg?: import('amqplib').Message | null,
  *   correlationId?: string,
  *   typeTagName?: string,
  *   typeValue?: string,
@@ -27,8 +27,8 @@ export function applyAmqpScope(scope, opts) {
   if (queue) scope.setTag('queue', queue)
 
   const headers = msg?.properties?.headers || {}
-  const requestId = headers.request_id
-  const userId = headers.user_id
+  const requestId = headers['request_id']
+  const userId = headers['user_id']
 
   if (requestId) scope.setTag('request_id', String(requestId))
   if (userId) scope.setUser({id: String(userId)})
