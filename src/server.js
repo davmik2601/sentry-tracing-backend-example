@@ -1,16 +1,17 @@
 import 'dotenv/config'
 import './utils/sentry/sentry-instrument.js'
+import * as Sentry from '@sentry/node'
+import cors from 'cors'
 import express from 'express'
 import apiRoutes from './routes/index.js'
 import {errorHandler} from './utils/error-handling/error.handler.js'
 import {notFoundHandler} from './utils/error-handling/not-found.handler.js'
-import * as Sentry from '@sentry/node'
 import {requestMiddleware} from './middlewares/request.middleware.js'
 import {WsApp} from './ws/ws-app.js'
 
-
 const app = express()
 
+app.use(cors())
 app.use(express.json())
 
 // creating request namespace and setting request ID

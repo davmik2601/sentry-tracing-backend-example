@@ -3,7 +3,8 @@ import uWS from 'uWebSockets.js'
 import {wsClient} from './ws-client.js'
 import {getTokenFromWsUpgrade, verifyWsToken} from './ws-auth.js'
 import {startWsDeliveryConsumer} from './ws-bootstrap.js'
-import {withWsScope, normalizeRequestId} from './helpers/ws-sentry.js'
+import {wsMessageHandler} from './ws-message.handler.js'
+import {spanUwsHandlers} from '../utils/sentry/span-uws-handlers.js'
 
 export class WsApp {
   /**
@@ -27,30 +28,26 @@ export class WsApp {
       res.writeStatus('200 OK').end(JSON.stringify({ok: true, ...wsClient.stats()}))
     })
 
-    this.app.ws('/ws/*', {
-      compression: 0,
-      maxPayloadLength: 16 * 1024 * 1024,
-      idleTimeout: 60,
+    this.app.ws('/ws/*', spanUwsHandlers({
+          compression: 0,
+          maxPayloadLength: 16 * 1024 * 1024,
+          idleTimeout: 60,
 
-      upgrade: (res, req, ctx) => {
-        let aborted = false
-        res.onAborted(() => {
-          aborted = true
-        })
+          /**
+           * WS upgrade handler
+           * @param {import('uWebSockets.js').HttpResponse} res
+           * @param {import('uWebSockets.js').HttpRequest} req
+           * @param {import('uWebSockets.js').us_socket_context_t} ctx
+           */
+          upgrade: (res, req, ctx) => {
+            let aborted = false
+            res.onAborted(() => {
+              aborted = true
+            })
 
-        const url = req.getUrl()
-        const query = req.getQuery()
+            const token = getTokenFromWsUpgrade(req)
+            const user = token ? verifyWsToken(token) : null
 
-        // optional: if you pass ?rid=... from client you can parse it yourself.
-        // easiest: always generate
-        const requestId = normalizeRequestId(null)
-
-        const token = getTokenFromWsUpgrade(req)
-        const user = token ? verifyWsToken(token) : null
-
-        return withWsScope(
-          {stage: 'upgrade', userId: user?.id, requestId, url, query},
-          () => {
             try {
               if (!user) {
                 // if you want to see auth fails in Sentry:
@@ -61,7 +58,7 @@ export class WsApp {
               if (aborted) return
 
               res.upgrade(
-                {userId: user.id, requestId},
+                {userId: user.id},
                 req.getHeader('sec-websocket-key'),
                 req.getHeader('sec-websocket-protocol'),
                 req.getHeader('sec-websocket-extensions'),
@@ -69,63 +66,72 @@ export class WsApp {
               )
             } catch (err) {
               Sentry.captureException(err)
-              if (!aborted) res.writeStatus('500 Internal Server Error').end('ws upgrade error')
+              if (!aborted) {
+                res.writeStatus('500 Internal Server Error').end('ws upgrade error')
+              }
             }
           },
-        )
-      },
 
-      open: (ws) => {
-        const {userId, requestId} = ws.getUserData() || {}
+          /**
+           * WS open handler
+           * @param {import('uWebSockets.js').WebSocket<any>} ws
+           */
+          open: (ws) => {
+            const {userId} = ws.getUserData() || {}
 
-        return withWsScope({stage: 'open', userId, requestId}, () => {
-          try {
-            if (userId) wsClient.add(Number(userId), ws)
+            try {
+              if (userId) wsClient.add(Number(userId), ws)
+              // if you want only 1 tab per user:
+              // if (userId) wsClient.kickOthers(Number(userId), ws)
 
-            // if you want only 1 tab per user:
-            // if (userId) wsClient.kickOthers(Number(userId), ws)
+              ws.send(JSON.stringify({type: 'hello', data: {userId}}))
+            } catch (err) {
+              Sentry.captureException(err)
+            }
+          },
 
-            ws.send(JSON.stringify({type: 'hello', data: {userId}}))
-          } catch (err) {
-            Sentry.captureException(err)
-          }
-        })
-      },
-
-      message: (ws, message, isBinary) => {
-        const {userId, requestId} = ws.getUserData() || {}
-
-        return withWsScope({stage: 'message', userId, requestId}, () => {
-          try {
+          /**
+           * WS message handler
+           * @param {import('uWebSockets.js').WebSocket<any>} ws
+           * @param {ArrayBuffer|SharedArrayBuffer} message
+           * @param {boolean} isBinary
+           */
+          message: async (ws, message, isBinary) => {
             if (isBinary) return
 
-            const text = Buffer.from(message).toString('utf8')
+            wsMessageHandler(ws, message).catch((err) => {
+              Sentry.captureException(err)
+              try {
+                ws.send(JSON.stringify({type: 'error', error: String(err?.message || err)}))
+              } catch {
+              }
+            })
+          },
 
-            if (text === 'ping') {
-              ws.send('pong')
-              return
+          /**
+           * WS close handler
+           * @param {import('uWebSockets.js').WebSocket<any>} ws
+           */
+          close: (ws) => {
+            const {userId} = ws.getUserData() || {}
+
+            try {
+              if (userId) wsClient.remove(Number(userId), ws)
+              else wsClient.removeEverywhere(ws)
+            } catch (err) {
+              Sentry.captureException(err)
             }
-
-            ws.send(JSON.stringify({type: 'echo', data: text}))
-          } catch (err) {
-            Sentry.captureException(err)
-          }
-        })
-      },
-
-      close: (ws) => {
-        const {userId, requestId} = ws.getUserData() || {}
-
-        return withWsScope({stage: 'close', userId, requestId}, () => {
-          try {
-            if (userId) wsClient.remove(Number(userId), ws)
-            else wsClient.removeEverywhere(ws)
-          } catch (err) {
-            Sentry.captureException(err)
-          }
-        })
-      },
-    })
+          },
+        },
+        {
+          opPrefix: 'ws',
+          namePrefix: 'ws',
+          continueTrace: true,          // continueTrace if FE sends sentryTrace/baggage
+          traceFromUpgradeQuery: true,  // ws://.../ws?sentryTrace=...&baggage=...
+          traceFromMessageJson: true,   // allow msg._trace override
+        },
+      ),
+    )
 
     return /** @type {Promise<void>} */ (new Promise((resolve, reject) => {
       this.app.listen(this.port, (token) => {
