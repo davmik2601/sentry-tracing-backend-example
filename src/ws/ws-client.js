@@ -83,7 +83,8 @@ export class WsClient {
       if (ws === keepWs) continue
       try {
         ws.end?.(1000, 'replaced')
-      } catch {}
+      } catch {
+      }
       set.delete(ws)
     }
     if (set.size === 0) this.byUser.delete(userId)

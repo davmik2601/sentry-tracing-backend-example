@@ -2,7 +2,7 @@ declare global {
   /** Global types
    * * * * * * * * * * * * * * * * * * * * * * * * * */
 
-  // can be moved to a separate file like "express.d.ts" if needed
+    // can be moved to a separate file like "express.d.ts" if needed
   namespace Express {
     interface Request {
       id: string,

@@ -6,9 +6,9 @@ import {getIP} from '../utils/get-ip.js'
 import {requestContext} from '../utils/request-context.js'
 
 /**
- * @param {import("express").Request} req
- * @param {import("express").Response} _res
- * @param {import("express").NextFunction} next
+ * @param {import('express').Request} req
+ * @param {import('express').Response} _res
+ * @param {import('express').NextFunction} next
  */
 export async function authMiddleware(req, _res, next) {
   const authHeader = req.headers['authorization']

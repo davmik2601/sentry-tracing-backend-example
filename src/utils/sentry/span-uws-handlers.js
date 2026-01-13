@@ -32,19 +32,19 @@ export function spanUwsHandlers(wsOpts, opts = {}) {
     // 1) per-message JSON override: { _trace: { sentryTrace, baggage } }
     if (traceFromMessageJson && ctx?.msg && typeof ctx.msg === 'object') {
       const t = ctx.msg?._trace
-      if (t?.sentryTrace || t?.baggage) return { sentryTrace: t.sentryTrace, baggage: t.baggage }
+      if (t?.sentryTrace || t?.baggage) return {sentryTrace: t.sentryTrace, baggage: t.baggage}
     }
 
     // 2) from ws user data set during upgrade
     if (ctx?.ws?.getUserData) {
       const ud = ctx.ws.getUserData() || {}
-      if (ud.sentryTrace || ud.baggage) return { sentryTrace: ud.sentryTrace, baggage: ud.baggage }
+      if (ud.sentryTrace || ud.baggage) return {sentryTrace: ud.sentryTrace, baggage: ud.baggage}
     }
 
     // 3) from upgrade query string
     if (traceFromUpgradeQuery && ctx?.req?.getQuery) {
       const q = parseQuery(ctx.req.getQuery())
-      if (q.sentryTrace || q.baggage) return { sentryTrace: q.sentryTrace, baggage: q.baggage }
+      if (q.sentryTrace || q.baggage) return {sentryTrace: q.sentryTrace, baggage: q.baggage}
     }
 
     return {}
@@ -63,10 +63,10 @@ export function spanUwsHandlers(wsOpts, opts = {}) {
       // Build a context object that works for each handler signature
       const ctx =
         key === 'upgrade'
-          ? { res: args[0], req: args[1], ws: null, msg: null, args }
+          ? {res: args[0], req: args[1], ws: null, msg: null, args}
           : key === 'message'
-            ? { ws: args[0], res: null, req: null, msg: null, args }
-            : { ws: args[0], res: null, req: null, msg: null, args }
+            ? {ws: args[0], res: null, req: null, msg: null, args}
+            : {ws: args[0], res: null, req: null, msg: null, args}
 
       // parse JSON only for message if enabled (so we can read _trace)
       if (key === 'message' && traceFromMessageJson) {
@@ -82,11 +82,11 @@ export function spanUwsHandlers(wsOpts, opts = {}) {
         }
       }
 
-      const { sentryTrace = '', baggage = '' } = resolveTrace(ctx)
+      const {sentryTrace = '', baggage = ''} = resolveTrace(ctx)
 
       const run = () =>
         Sentry.startSpan(
-          { name: `${namePrefix}.${key}`, op: `${opPrefix}.${key}` },
+          {name: `${namePrefix}.${key}`, op: `${opPrefix}.${key}`},
           () => original.apply(this, args),
         )
 
@@ -94,7 +94,7 @@ export function spanUwsHandlers(wsOpts, opts = {}) {
       if (!continueTrace || (!sentryTrace && !baggage)) return run()
 
       // continue trace from FE / message
-      return Sentry.continueTrace({ sentryTrace, baggage }, run)
+      return Sentry.continueTrace({sentryTrace, baggage}, run)
     }
   }
 

@@ -9,7 +9,8 @@ TypeScript is used **only for type-checking and IDE support** via:
 - JSDoc annotations in `.js` files
 - `.d.ts` files stored in `/types`
 
-This document explains **how types are structured**, **how to add new types**, and **how to use them in JavaScript code**.
+This document explains **how types are structured**, **how to add new types**, and **how to use them in JavaScript code
+**.
 
 ---
 
@@ -226,6 +227,7 @@ export interface RegisterDto {
 ```
 
 Rules:
+
 - Types only
 - No runtime logic
 - One responsibility per file

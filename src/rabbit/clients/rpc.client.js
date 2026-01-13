@@ -47,7 +47,7 @@ export class RpcClient {
         replyQueue,
 
         /** @param {import('amqplib').ConsumeMessage | null} msg */
-        ( msg) => {
+        (msg) => {
           if (!msg) return
           if (msg.properties.correlationId !== correlationId) return
 

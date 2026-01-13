@@ -20,8 +20,8 @@ export function spanFn(fn, opts = {}) {
   /** @this {any} */
   return function (/** @type any */ ...args) {
     return Sentry.startSpan(
-      { name, op, attributes },
-      () => fn.apply( this, args),
+      {name, op, attributes},
+      () => fn.apply(this, args),
     )
   }
 }
