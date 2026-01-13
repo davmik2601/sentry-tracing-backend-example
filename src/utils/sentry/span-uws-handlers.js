@@ -84,17 +84,24 @@ export function spanUwsHandlers(wsOpts, opts = {}) {
 
       const {sentryTrace = '', baggage = ''} = resolveTrace(ctx)
 
-      const run = () =>
+      /**
+       * @param {boolean} force
+       */
+      const run = (force = false) =>
         Sentry.startSpan(
-          {name: `${namePrefix}.${key}`, op: `${opPrefix}.${key}`},
+          {
+            name: `${namePrefix}.${key}`,
+            op: `${opPrefix}.${key}`,
+            ...(force ? {forceTransaction: true} : {}),
+          },
           () => original.apply(this, args),
         )
 
       // If there’s no incoming trace, still create a span attached to current context (if any)
-      if (!continueTrace || (!sentryTrace && !baggage)) return run()
+      if (!continueTrace || (!sentryTrace && !baggage)) return run(true)
 
       // continue trace from FE / message
-      return Sentry.continueTrace({sentryTrace, baggage}, run)
+      return Sentry.continueTrace({sentryTrace, baggage}, () => run(false))
     }
   }
 
