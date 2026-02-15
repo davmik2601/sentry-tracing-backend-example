@@ -1,6 +1,3 @@
-import * as Sentry from '@sentry/node'
-import {applyAmqpScope} from '../helpers/sentry-amqp.js'
-
 /**
  * Base class for RabbitMQ RPC consumers.
  * - parses JSON
@@ -72,30 +69,13 @@ export class RpcConsumer {
     try {
       payload = JSON.parse(msg.content.toString())
 
-      const response = await Sentry.withScope(async (scope) => {
-        applyAmqpScope(scope, {
-          kind: 'rpc',
-          queue: this.queue,
-          payload,
-          msg,
-          typeTagName: 'rpc_type',
-          typeValue: payload?.type,
-        })
-
-        // must return response
-        return await this.handle(payload, msg)
-      })
+      // must return response
+      const response = await this.handle(payload, msg)
 
       this._reply(msg, response)
       this.channel.ack(msg, false)
     } catch (err) {
       console.error(err)
-
-      Sentry.withScope((scope) => {
-        applyAmqpScope(scope, {kind: 'rpc', queue: this.queue, payload, msg})
-        if (payload?.type) scope.setTag('rpc_type', payload.type) // optional if helper not set it
-        Sentry.captureException(err)
-      })
 
       // Always reply so client won't time out
       const errorResponse = this.buildErrorResponse(err, payload)

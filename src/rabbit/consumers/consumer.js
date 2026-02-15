@@ -1,6 +1,3 @@
-import * as Sentry from '@sentry/node'
-import {applyAmqpScope} from '../helpers/sentry-amqp.js'
-
 /**
  * Base class for RabbitMQ event consumers (no response expected).
  * - parses JSON
@@ -62,26 +59,11 @@ export class Consumer {
     try {
       payload = JSON.parse(msg.content.toString())
 
-      await Sentry.withScope(async (scope) => {
-        applyAmqpScope(scope, {
-          kind: 'event',
-          queue: this.queue,
-          payload,
-          msg,
-          typeTagName: 'event_type',
-          typeValue: payload?.type,
-        })
-        await this.handle(payload, msg)
-      })
+      await this.handle(payload, msg)
 
       this.channel.ack(msg, false)
     } catch (err) {
       console.error(err)
-
-      Sentry.withScope((scope) => {
-        applyAmqpScope(scope, {kind: 'event', queue: this.queue, payload, msg})
-        Sentry.captureException(err)
-      })
 
       // For events: decide retry/drop policy
       this.channel.nack(msg, false, this.requeueOnError)

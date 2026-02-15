@@ -1,7 +1,5 @@
-import * as Sentry from '@sentry/node'
 import {getChannel} from '../amqp.connection.js'
 import {requestContext} from '../../utils/request-context.js'
-import {applyAmqpScope} from '../helpers/sentry-amqp.js'
 
 /**
  * Base producer (fire-and-forget).
@@ -49,18 +47,6 @@ export class Producer {
       )
     } catch (err) {
       console.error(err)
-
-      Sentry.withScope((scope) => {
-        applyAmqpScope(scope, {
-          kind: 'producer',
-          queue: this.queue,
-          payload,
-          msg: null,
-        })
-        if (requestId) scope.setTag('request_id', String(requestId))
-        if (userId) scope.setUser({id: String(userId)})
-        Sentry.captureException(err)
-      })
 
       throw err
     }

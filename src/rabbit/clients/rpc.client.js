@@ -1,5 +1,4 @@
 import {randomUUID} from 'node:crypto'
-import * as Sentry from '@sentry/node'
 import {getChannel} from '../amqp.connection.js'
 import {requestContext} from '../../utils/request-context.js'
 
@@ -32,14 +31,6 @@ export class RpcClient {
 
     return new Promise(async (resolve, reject) => {
       const timer = setTimeout(() => {
-        Sentry.withScope((scope) => {
-          this._makeRpcClientScope(
-            scope,
-            {type, data, correlationId, requestId, userId},
-          )
-          Sentry.captureException(new Error('RPC timeout'))
-        })
-
         reject(new Error('RPC timeout'))
       }, timeoutMs)
 
@@ -57,11 +48,6 @@ export class RpcClient {
             const response = JSON.parse(msg.content.toString())
             resolve(response)
           } catch (err) {
-            Sentry.withScope((scope) => {
-              this._makeRpcClientScope(scope, {type, data, correlationId, requestId, userId})
-              scope.setContext('rpc_reply_raw', {value: msg.content.toString()})
-              Sentry.captureException(err)
-            })
             reject(err)
           }
         },
@@ -84,7 +70,7 @@ export class RpcClient {
   }
 
   /**
-   * @param {import('@sentry/types').Scope} scope
+   * @param {import('@sentry/node').Scope} scope
    * @param {{
    *   type: string,
    *   data: any,
